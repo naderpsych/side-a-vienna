@@ -103,3 +103,6 @@ body:has(#player:not([hidden])) #view{bottom:calc(var(--player-height,290px) - 3
 .shelfName{color:var(--gold);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:3px}
 .sideTag{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);max-width:96%;padding:1px 3px;border-radius:2px;background:#0d0906d9;color:#ffe2b7;font:bold 5.5px/1.25 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .deskSleeve{cursor:pointer;outline:3px solid #f3dfbd2e;outline-offset:-3px;box-shadow:0 0 0 2px #0008,14px 20px 34px #000b}
+#mini{font-size:18px}
+#player.mini{width:min(620px,96%);padding:8px 10px;gap:10px}#player.mini #info>:not(h3,.shelfName){display:none}#player.mini #info h3{font-size:15px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#player.mini #embed{width:260px}#player.mini #again{display:none}#player.mini>div:last-child{display:flex!important;flex-direction:row}
+@media(max-width:700px){#player.mini:not([hidden]){display:grid;grid-template-columns:1fr auto}#player.mini #embed{width:100%}}
