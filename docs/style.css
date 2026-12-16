@@ -99,3 +99,7 @@ body:has(#player:not([hidden])) #view{bottom:calc(var(--player-height,290px) - 3
 .brunswick:has(#picture:not([hidden])) .originalLabel{display:none}
 #picture:after{content:'';position:absolute;inset:0;border-radius:100%;background:repeating-radial-gradient(#0001 0 1px,#fff1 1px 2px,transparent 3px 5px)}
 #deckSurface{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:auto}
+
+.shelfName{color:var(--gold);font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:3px}
+.sideTag{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);max-width:96%;padding:1px 3px;border-radius:2px;background:#0d0906d9;color:#ffe2b7;font:bold 5.5px/1.25 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.deskSleeve{cursor:pointer;outline:3px solid #f3dfbd2e;outline-offset:-3px;box-shadow:0 0 0 2px #0008,14px 20px 34px #000b}
