@@ -31,12 +31,26 @@ function progress(d,t,c){
  changing=true;setTimeout(()=>{if(current===t&&controller===c&&changing)nextAt(cursor+1)},170)
  }
 }
+function shelfTracks(g){return records(g).flatMap(r=>r.tracks).filter(t=>t.id)}
+// Keep the record that is playing and let the rest of its shelf follow it.
+function playShelf(){
+ let all=shelfTracks(activeStack),i=all.indexOf(current)
+ if(i<0)return enqueue(all,'Shelf',activeStack)
+ queue=all.slice(i).concat(all.slice(0,i));cursor=0;scope='Shelf'
+ $('queueBar')?.remove();queueUI();deskPile()
+}
+function showQueue(){
+ if(queue.length<2)return openStack(activeStack,current)
+ openBox('Play queue',queue.map((t,i)=>'<button class="row '+(i===cursor?'now':'')+'">'+(i+1)+'<span>'+esc(t.name)+'<small>'+esc(t.artist)+' · '+esc(t.album||'Single track')+'</small></span>'+icon('play')+'</button>').join(''));body.querySelectorAll('.row').forEach((b,i)=>b.onclick=()=>nextAt(i));body.querySelector('.now')?.scrollIntoView({block:'center'})
+}
 function queueUI(){
- $('info').insertAdjacentHTML('beforeend','<div id="queueBar"><button id="returnStack">'+icon('library')+' '+esc(activeStack)+'</button>'+(queue.length>1?'<button id="prevTrack" aria-label="Previous track" '+(!cursor?'disabled':'')+'>⏮</button><button id="showQueue">'+esc(scope)+' · '+(cursor+1)+' / '+queue.length+'</button><button id="nextTrack" aria-label="Next track" '+(cursor===queue.length-1?'disabled':'')+'>⏭</button>':'')+'</div>')
+ let whole=scope!=='Shelf'&&shelfTracks(activeStack).length>1
+ $('info').insertAdjacentHTML('beforeend','<div id="queueBar"><button id="returnStack">'+icon('library')+' '+esc(activeStack)+'</button>'+(whole?'<button id="playShelf">'+icon('play')+' Play whole shelf</button>':'')+(queue.length>1?'<button id="prevTrack" aria-label="Previous track" '+(!cursor?'disabled':'')+'>⏮</button><button id="showQueue">'+esc(scope)+' · '+(cursor+1)+' / '+queue.length+'</button><button id="nextTrack" aria-label="Next track" '+(cursor===queue.length-1?'disabled':'')+'>⏭</button>':'')+'</div>')
  $('returnStack').onclick=()=>openStack(activeStack,current)
+ if(whole)$('playShelf').onclick=playShelf
  if(queue.length>1){
  $('prevTrack').onclick=()=>nextAt(cursor-1);$('nextTrack').onclick=()=>nextAt(cursor+1)
- $('showQueue').onclick=()=>{openBox('Play queue',queue.map((t,i)=>'<button class="row '+(i===cursor?'now':'')+'">'+(i+1)+'<span>'+esc(t.name)+'<small>'+esc(t.artist)+' · '+esc(t.album||'Single track')+'</small></span>'+icon('play')+'</button>').join(''));body.querySelectorAll('.row').forEach((b,i)=>b.onclick=()=>nextAt(i));body.querySelector('.now')?.scrollIntoView({block:'center'})}
+ $('showQueue').onclick=showQueue
  }
 }
 let browseState
@@ -51,7 +65,7 @@ function showRecord(dir){
  b.i=(b.i+dir+n)%n
  let {i}=b,a=albums[i],all=albums.flatMap(r=>r.tracks),artists=[...new Map(albums.map(r=>[r.k,r.artist])).entries()]
  let album=a.tracks[0].album
- $('stack').innerHTML='<div class="line"><button id="stacks" class="action">'+icon('library')+'Stacks</button><button class="action" id="dates">Track list</button><button class="action gold" id="stackPlay">'+icon('play')+'Play genre · '+all.filter(t=>t.id).length+'</button></div>'+
+ $('stack').innerHTML='<div class="line"><button id="stacks" class="action">'+icon('library')+'Stacks</button><button class="action" id="dates">Track list</button><button class="action gold" id="stackPlay">'+icon('play')+'Play shelf · '+all.filter(t=>t.id).length+'</button></div>'+
  sleeveMarkup(albums,i,b.expanded)+
  '<div class="flips"><button id="previous" aria-label="Previous record">‹</button><div><select aria-label="Choose artist" id="artistPick">'+artists.map(([k,name],idx)=>'<option value="'+idx+'" '+(k===a.k?'selected':'')+'>'+esc(name)+'</option>').join('')+'</select><h3 dir="auto">'+esc(a.title)+'</h3><small>Record '+(i+1)+' of '+n+' · '+(album?a.tracks.length+(a.tracks.length===1?' track':' tracks'):'Album unknown')+'</small></div><button aria-label="Next record" id="following">›</button></div>'+
  '<div class="line playLine"><button id="albumPlay" class="action primary">'+icon('play')+(album?'Play album':'Play track')+'</button><button class="action" id="artistPlay">Play artist</button>'+(!demo?'<button class="action" id="editAlbum">Edit albums</button>':'')+'</div>'+
@@ -64,7 +78,7 @@ function showRecord(dir){
  bindSleeves(b)
  $('stacks').onclick=library;$('dates').onclick=()=>list(g)
  $('stackPlay').disabled=!all.some(t=>t.id)
- $('stackPlay').onclick=()=>enqueue(all,'Genre',g)
+ $('stackPlay').onclick=()=>enqueue(all,'Shelf',g)
  $('albumPlay').onclick=()=>enqueue(a.tracks,'Album',g)
  $('artistPlay').onclick=()=>enqueue(albums.filter(r=>r.k===a.k).flatMap(r=>r.tracks),'Artist',g)
  body.querySelectorAll('.row').forEach((el,j)=>el.onclick=()=>enqueue([a.tracks[j]],'Track',g))

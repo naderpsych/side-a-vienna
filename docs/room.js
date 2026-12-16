@@ -74,7 +74,8 @@ function drawSide(){
     btn.className='sideSleeve'
     frameSleeve(btn,drawPile(can.getContext('2d'),albums,71,5,121,idx),0,0,142,122)
     btn.onclick=e=>{e.stopPropagation();if(!dragged)openStack(group.g,albums[idx].tracks[0])}
-    btn.append(can);strip.append(btn)
+    const tag=document.createElement('span');tag.className='sideTag';tag.textContent=group.g
+    btn.append(can,tag);strip.append(btn)
    }
    panel.append(strip)
   })
@@ -293,3 +294,25 @@ for(let z of [-380,-323,-233,-120,40,200,310]){
  sheen.style.pointerEvents='none'
 }
 new ResizeObserver(()=>document.body.style.setProperty('--player-height',player.offsetHeight+'px')).observe(player)
+
+// What is playing lies on the desk to the right of the gramophone, the record on the turntable on top.
+let deskSleeves=[]
+function deskPile(){
+ deskSleeves.forEach(el=>el.remove());deskSleeves=[]
+ if(!current)return
+ let list=queue.slice(cursor,cursor+7);if(!list.includes(current))list=[current]
+ const X=41,Y=110.6,Z=-229,n=list.length
+ let under=plane(44,44,X,Y+.05,Z,'radial-gradient(ellipse,#000c 34%,#0006 52%,transparent 70%)',0,90)
+ under.style.pointerEvents='none';deskSleeves.push(under)
+ for(let k=n-1;k>=0;k--){
+  let t=list[k],h=[...(t.id||t.name+t.artist)].reduce((v,c)=>(v*33+c.charCodeAt(0))>>>0,7)
+  let turn=(h%27-13)*(k?1:.45),dx=(h>>5)%9*.55-2.2,dz=(h>>11)%9*.55-2.2
+  let el=plane(31,31,X+dx,Y+.4+(n-1-k)*.42,Z+dz,'#1c140e',turn,90,'<i style="position:absolute;inset:0;background:center/cover no-repeat"></i>',8)
+  el.className='deskSleeve';el.style.filter='brightness('+(1-k*.07)+')'
+  el.title=t.name+' · '+t.artist
+  applyPrint(el.firstChild,t)
+  el.onclick=()=>{if(!dragged)showQueue()}
+  if(!k)el.animate([{opacity:0},{opacity:1}],{duration:420,easing:'ease-out'})
+  deskSleeves.push(el)
+ }
+}
