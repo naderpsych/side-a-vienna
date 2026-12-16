@@ -77,7 +77,8 @@ function importRows(csv,tsv){
 }
 function guess(code){return styles.find(([g,,a])=>g===code||a.split('|').includes(code.toLowerCase().replace(/[_-]/g,' ')))?.[0]||code}
 let saved;try{saved=JSON.parse(localStorage.getItem('sideA'))}catch{}
-let demo=!saved,tracks=saved?.tracks||samples,labels=saved?.labels||{}
+const built=typeof myCollection!=='undefined'?myCollection:[]
+let demo=!saved&&!built.length,tracks=saved?.tracks||(built.length?built:samples),labels=saved?.labels||{}
 const genre=t=>Object.hasOwn(labels,t.code)?labels[t.code]:guess(t.code)
 function genres(){let gs=[...new Set(tracks.map(genre))];if(tracks.some(t=>t.count>1)&&!gs.includes(repeatName))gs.unshift(repeatName);return gs}
 function inGroup(g){return tracks.filter(t=>!g||genre(t)===g||g===repeatName&&t.count>1)}
