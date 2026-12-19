@@ -166,7 +166,7 @@ function mobileDeck(){
    img.src=url||printFor(t)
   }
   show()
-  if(t.id)imageFor(t.id).then(url=>{if(url&&chosen===t)show(url)})
+  if(t.id)imageFor(t.id,true).then(url=>{if(url&&chosen===t)show(url)})
  }
  let seed=102
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)

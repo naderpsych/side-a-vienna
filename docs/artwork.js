@@ -23,21 +23,57 @@ function printFor(t){
  if(prints.size>90)prints.delete(prints.keys().next().value)
  prints.set(k,url);return url
 }
-function imageFor(id){
- if(!requests.has(id)){
-  const req=fetch('https://open.spotify.com/oembed?url='+('https://open.spotify.com/track/'+id),{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)})
-   .then(r=>r.json()).then(({thumbnail_url:u})=>{
-    if(!u||!/^https:\/\/[\w.-]+\.(scdn\.co|spotifycdn\.com)\//i.test(u))return null
-    let pic=new Image();pic.src=u;return pic.decode().then(()=>u)
-   }).catch(e=>{console.warn('Cover unavailable',e.message);return null})
-  requests.set(id,req)
+// Spotify answers 429 when one browser asks open.spotify.com for too much at once, and the
+// player embed lives on the same host. So covers are asked for slowly, one or two at a time,
+// remembered between visits, and paused whenever Spotify says to slow down.
+const coverCache=(()=>{try{return JSON.parse(localStorage.getItem('sideA.covers')||'{}')}catch{return {}}})()
+let coverSave=0,coverPause=0,coverActive=0
+const coverWaiting=[]
+function rememberCover(id,u){
+ coverCache[id]=u
+ clearTimeout(coverSave);coverSave=setTimeout(()=>{try{localStorage.setItem('sideA.covers',JSON.stringify(coverCache))}catch{}},1500)
+}
+function pumpCovers(){
+ while(coverActive<2&&coverWaiting.length&&Date.now()>=coverPause){
+  const job=coverWaiting.shift();coverActive++
+  fetch('https://open.spotify.com/oembed?url=https://open.spotify.com/track/'+job.id,{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)})
+   .then(r=>{
+    if(r.status===429){
+     const wait=Math.min(600,Number(r.headers.get('Retry-After'))||90)
+     coverPause=Date.now()+wait*1000;coverWaiting.unshift(job);return undefined
+    }
+    return r.ok?r.json():null
+   })
+   .then(data=>{
+    if(data===undefined)return
+    if(data===null)return job.done(null)
+    const u=data.thumbnail_url
+    if(u&&/^https:\/\/[\w.-]+\.(scdn\.co|spotifycdn\.com)\//i.test(u)){rememberCover(job.id,u);job.done(u)}
+    else{rememberCover(job.id,'');job.done(null)}
+   })
+   .catch(e=>{console.warn('Cover unavailable',e.message);job.done(null)})
+   .finally(()=>{coverActive--;setTimeout(pumpCovers,coverPause>Date.now()?coverPause-Date.now():350)})
  }
+}
+function imageFor(id,first=false){
+ if(!requests.has(id)){
+  let req
+  if(id in coverCache)req=Promise.resolve(coverCache[id]||null)
+  else req=new Promise(done=>{coverWaiting.push({id,done});pumpCovers()}).then(u=>u)
+  requests.set(id,req.then(u=>{
+   if(!u)return null
+   let pic=new Image();pic.src=u;return pic.decode().then(()=>u,()=>null)
+  }))
+ }
+ if(first){let i=coverWaiting.findIndex(j=>j.id===id);if(i>0)coverWaiting.unshift(...coverWaiting.splice(i,1))}
  return requests.get(id)
 }
+// While a new record starts, let the player have Spotify to itself for a few seconds.
+function holdCovers(ms=5000){coverPause=Math.max(coverPause,Date.now()+ms);setTimeout(pumpCovers,ms+50)}
 function applyPrint(el,t){
  el.style.backgroundImage='url("'+printFor(t)+'")'
  el.dataset.id=t.id||''
- if(t.id)imageFor(t.id).then(url=>{if(url&&el.dataset.id===t.id)el.style.backgroundImage='url("'+url+'")'})
+ if(t.id)imageFor(t.id,t===current).then(url=>{if(url&&el.dataset.id===t.id)el.style.backgroundImage='url("'+url+'")'})
 }
 function art(t){return '<i class="art" data-print="'+tracks.indexOf(t)+'"></i>'}
 const printObserver=new IntersectionObserver(entries=>{
