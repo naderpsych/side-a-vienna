@@ -56,7 +56,12 @@ function busyWatch(t){
 function mount(t){
  if(!embedBox.isConnected)return
  switchedAt=Date.now();busyWatch(t)
- if(controller){controller.loadUri('spotify:track:'+t.id);controller.play();return}
+ if(controller){
+  // loadUri needs a moment before play() takes, so nudge it until the new song is heard.
+  controller.loadUri('spotify:track:'+t.id)
+  for(const ms of [700,1600,3000,5000])setTimeout(()=>{if(current===t&&!heard)controller?.play()},ms)
+  return
+ }
  if(!api){embedBox.innerHTML='<iframe title="Spotify" height="80" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/track/'+t.id+'?theme=0"></iframe>';return}
  embedBox.innerHTML='<div id="spot"></div>'
  api.createController($('spot'),{width:'100%',height:80,uri:'spotify:track:'+t.id},c=>{
