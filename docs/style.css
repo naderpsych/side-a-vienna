@@ -106,3 +106,4 @@ body:has(#player:not([hidden])) #view{bottom:calc(var(--player-height,290px) - 3
 #mini{font-size:18px}
 #player.mini{width:min(620px,96%);padding:8px 10px;gap:10px}#player.mini #info>:not(h3,.shelfName){display:none}#player.mini #info h3{font-size:15px;margin:2px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#player.mini #embed{width:260px}#player.mini #again{display:none}#player.mini>div:last-child{display:flex!important;flex-direction:row}
 @media(max-width:700px){#player.mini:not([hidden]){display:grid;grid-template-columns:1fr auto}#player.mini #embed{width:100%}}
+.spotBusy{font-size:13px;margin:6px 0 0;color:#ffe2b7}.spotBusy button{color:var(--gold);text-decoration:underline;padding:0}

@@ -47,7 +47,11 @@ window.onSpotifyIframeApiReady=val=>{api=val;if(current?.id)mount(current)}
 function mount(t){
  let frame=$('embed');if(!frame)return
  frame.innerHTML='<div id="spot"></div>'
- if(api){api.createController($('spot'),{width:'100%',height:80,uri:'spotify:track:'+t.id},c=>{if(current!==t){c.destroy();return}controller=c;c.addListener('ready',()=>{if(current===t)c.play()});c.addListener('playback_update',e=>{if(current===t)progress(e.data,t,c)})})}
+ if(api){
+  let ok=false
+  setTimeout(()=>{if(current===t&&!ok&&$('embed')&&!$('embed').querySelector('.spotBusy')){$('embed').insertAdjacentHTML('beforeend','<p class="spotBusy">Spotify is busy right now. <button id="spotRetry">Try again</button></p>');$('spotRetry').onclick=()=>{controller?.destroy();controller=null;mount(t)}}},12000)
+  api.createController($('spot'),{width:'100%',height:80,uri:'spotify:track:'+t.id},c=>{if(current!==t){c.destroy();return}controller=c;c.addListener('ready',()=>{ok=true;$('embed')?.querySelector('.spotBusy')?.remove();if(current===t)c.play()});c.addListener('playback_update',e=>{if(current===t)progress(e.data,t,c)})})
+ }
  else frame.innerHTML='<iframe title="Spotify" height="80" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/track/'+t.id+'?theme=0"></iframe>'
 }
 function stop(){pictureDisc(null);current=null;deskPile?.();controller?.destroy();controller=null;player.innerHTML='';player.hidden=true;document.body.classList.remove('playing');render()}

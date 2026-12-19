@@ -23,14 +23,13 @@ function printFor(t){
  if(prints.size>90)prints.delete(prints.keys().next().value)
  prints.set(k,url);return url
 }
+// Sleeves come from docs/covers.js (Deezer and iTunes, found once by tools/covers.mjs).
+// Spotify is asked for nothing but playback; a record with no sleeve keeps its printed one.
+const coverUrls=typeof coverArt!=='undefined'?coverArt:{}
 function imageFor(id){
  if(!requests.has(id)){
-  const req=fetch('https://open.spotify.com/oembed?url='+('https://open.spotify.com/track/'+id),{referrerPolicy:'no-referrer',signal:AbortSignal.timeout(8000)})
-   .then(r=>r.json()).then(({thumbnail_url:u})=>{
-    if(!u||!/^https:\/\/[\w.-]+\.(scdn\.co|spotifycdn\.com)\//i.test(u))return null
-    let pic=new Image();pic.src=u;return pic.decode().then(()=>u)
-   }).catch(e=>{console.warn('Cover unavailable',e.message);return null})
-  requests.set(id,req)
+  const u=coverUrls[id]
+  requests.set(id,!u||!/^https:\/\/[\w.-]+\.(dzcdn\.net|mzstatic\.com)\//i.test(u)?Promise.resolve(null):new Promise(done=>{let pic=new Image();pic.onload=()=>done(u);pic.onerror=()=>done(null);pic.src=u}))
  }
  return requests.get(id)
 }
