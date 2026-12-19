@@ -48,6 +48,10 @@ window.onSpotifyIframeApiReady=val=>{api=val;if(current?.id)mount(current)}
 // instead of tearing it down and opening a new player page on open.spotify.com each time.
 const embedBox=document.createElement('div');embedBox.id='embed'
 let switchedAt=0,heard=false,busyTimer=0,loadedId=''
+// "One player" is an extra mode: one Spotify player for the whole visit, switching songs inside it.
+// The normal mode, a fresh Spotify player for each song, stays the default.
+let onePlayer=false
+try{onePlayer=localStorage.getItem('sideA.onePlayer')==='1'}catch{}
 function busyWatch(t){
  heard=false;clearTimeout(busyTimer)
  embedBox.querySelector('.spotBusy')?.remove()
@@ -56,6 +60,7 @@ function busyWatch(t){
 function mount(t){
  if(!embedBox.isConnected)return
  switchedAt=Date.now();busyWatch(t)
+ if(controller&&!onePlayer){controller.destroy();controller=null}
  if(controller){
   // The player says 'ready' again once the new song has loaded, and starts it then;
   // one late play() covers a player that stays quiet.
@@ -81,7 +86,7 @@ function stop(keep){
  document.body.classList.remove('playing');render()
 }
 function startTrack(t){
- modal.close();stop(true);current=t;pictureDisc(t);go(1);document.body.classList.add('playing')
+ modal.close();stop(onePlayer);current=t;pictureDisc(t);go(1);document.body.classList.add('playing')
  let info=styles.find(s=>s[0]===genre(t)),bio=t.bio||samples.find(s=>s.artist.toLowerCase()===t.artist.toLowerCase())?.bio,by=tracks.filter(x=>x.artist===t.artist),url='https://open.spotify.com/'+(t.id?'track/'+t.id:'search/'+encodeURIComponent(t.artist+' '+t.name))
  let shelf=activeStack||genre(t)
  player.hidden=false;
@@ -90,6 +95,8 @@ function startTrack(t){
  embedBox.insertAdjacentHTML('beforebegin','<div id="info"><div class="shelfName">Shelf · '+esc(shelf)+(genre(t)!==shelf?' · '+esc(genre(t)):'')+'</div><h3 dir="auto">'+esc(t.name)+' · '+esc(t.artist)+'</h3><p>'+esc(bio||(''+by.length+' tracks in this collection · '+[...new Set(by.map(genre))].join(', ')))+'</p><small>'+esc(t.album?t.album+' · ':'')+esc(genre(t))+(t.uncertain?' (uncertain genre)':'')+(info?' · '+info[1]:'')+'<br>'+(demo?'Demo collection':t.date?'First Shazam · '+t.date.split('-').reverse().join('.'):'Shazam date unknown')+'</small></div>')
  embedBox.insertAdjacentHTML('afterend','<div style="display:grid;gap:8px"><button class="round" aria-label="Close player" id="stop">'+icon('close')+'</button><button class="round" id="again" aria-label="Surprise me">'+icon('bell')+'</button></div>')
  let link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.className='meta';link.textContent=t.id?'Open in Spotify':'Find on Spotify';link.style.display='flex';$('info').append(link)
+ $('info').insertAdjacentHTML('beforeend','<label class="oneP" dir="rtl"><input type="checkbox" id="oneP"'+(onePlayer?' checked':'')+'> נגן בנגן אחד</label>')
+ $('oneP').onchange=e=>{onePlayer=e.target.checked;try{localStorage.setItem('sideA.onePlayer',onePlayer?'1':'0')}catch{}}
  $('stop').onclick=()=>{queue=[];stop();go(0)};$('again').onclick=ring;queueUI();deskPile?.();if(t.id)mount(t);else controller?.pause()
  if(!bio){fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.artist)).then(r=>r.json()).then(r=>{if(current===t&&r.type==='standard'&&r.extract&&/musician|singer|composer|band|artist|rapper|duo/.test(r.extract.slice(0,180))){let p=$('info').querySelector('p');p.textContent=r.extract.split('. ')[0].slice(0,195)+' ';let a=document.createElement('a');a.href='https://en.wikipedia.org/wiki/'+encodeURIComponent(t.artist);a.target='_blank';a.textContent='Wikipedia';a.className='meta';p.append(a)}}).catch(()=>{})}
 }

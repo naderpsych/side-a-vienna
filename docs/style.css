@@ -104,3 +104,4 @@ body:has(#player:not([hidden])) #view{bottom:calc(var(--player-height,290px) - 3
 .sideTag{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);max-width:96%;padding:1px 3px;border-radius:2px;background:#0d0906d9;color:#ffe2b7;font:bold 5.5px/1.25 Arial,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .deskSleeve{cursor:pointer;outline:3px solid #f3dfbd2e;outline-offset:-3px;box-shadow:0 0 0 2px #0008,14px 20px 34px #000b}
 .spotBusy{font-size:13px;margin:6px 0 0;color:#ffe2b7}.spotBusy button{color:var(--gold);text-decoration:underline;padding:0}
+.oneP{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#ffe2b7;margin-top:4px;cursor:pointer}.oneP input{accent-color:var(--gold)}
