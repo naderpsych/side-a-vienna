@@ -44,24 +44,47 @@ function mapping(a,names){
 }
 let current,api,controller
 window.onSpotifyIframeApiReady=val=>{api=val;if(current?.id)mount(current)}
-function mount(t){
- let frame=$('embed');if(!frame)return
- frame.innerHTML='<div id="spot"></div>'
- if(api){
-  let ok=false
-  setTimeout(()=>{if(current===t&&!ok&&$('embed')&&!$('embed').querySelector('.spotBusy')){$('embed').insertAdjacentHTML('beforeend','<p class="spotBusy">Spotify is busy right now. <button id="spotRetry">Try again</button></p>');$('spotRetry').onclick=()=>{controller?.destroy();controller=null;mount(t)}}},12000)
-  api.createController($('spot'),{width:'100%',height:80,uri:'spotify:track:'+t.id},c=>{if(current!==t){c.destroy();return}controller=c;c.addListener('ready',()=>{ok=true;$('embed')?.querySelector('.spotBusy')?.remove();if(current===t)c.play()});c.addListener('playback_update',e=>{if(current===t)progress(e.data,t,c)})})
- }
- else frame.innerHTML='<iframe title="Spotify" height="80" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/track/'+t.id+'?theme=0"></iframe>'
+// One Spotify player for the whole visit. Switching songs tells it to load the next song,
+// instead of tearing it down and opening a new player page on open.spotify.com each time.
+const embedBox=document.createElement('div');embedBox.id='embed'
+let switchedAt=0,heard=false,busyTimer=0
+function busyWatch(t){
+ heard=false;clearTimeout(busyTimer)
+ embedBox.querySelector('.spotBusy')?.remove()
+ busyTimer=setTimeout(()=>{if(current===t&&!heard&&!embedBox.querySelector('.spotBusy')){embedBox.insertAdjacentHTML('beforeend','<p class="spotBusy">Spotify is busy right now. <button id="spotRetry">Try again</button></p>');$('spotRetry').onclick=()=>{controller?.destroy();controller=null;mount(t)}}},12000)
 }
-function stop(){pictureDisc(null);current=null;deskPile?.();controller?.destroy();controller=null;player.innerHTML='';player.hidden=true;document.body.classList.remove('playing');render()}
+function mount(t){
+ if(!embedBox.isConnected)return
+ switchedAt=Date.now();busyWatch(t)
+ if(controller){controller.loadUri('spotify:track:'+t.id);controller.play();return}
+ if(!api){embedBox.innerHTML='<iframe title="Spotify" height="80" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/track/'+t.id+'?theme=0"></iframe>';return}
+ embedBox.innerHTML='<div id="spot"></div>'
+ api.createController($('spot'),{width:'100%',height:80,uri:'spotify:track:'+t.id},c=>{
+  controller=c
+  c.addListener('ready',()=>{if(!current)return;if(current!==t)c.loadUri('spotify:track:'+current.id);c.play()})
+  c.addListener('playback_update',e=>{
+   if(controller!==c||!current||Date.now()-switchedAt<1500)return
+   if(!e.data.isPaused||e.data.position>0){heard=true;embedBox.querySelector('.spotBusy')?.remove()}
+   progress(e.data,current,c)
+  })
+ })
+}
+function stop(keep){
+ pictureDisc(null);current=null;deskPile?.()
+ if(!keep){clearTimeout(busyTimer);controller?.destroy();controller=null;embedBox.innerHTML='';player.replaceChildren();player.hidden=true}
+ document.body.classList.remove('playing');render()
+}
 function startTrack(t){
- modal.close();stop();current=t;pictureDisc(t);go(1);document.body.classList.add('playing')
+ modal.close();stop(true);current=t;pictureDisc(t);go(1);document.body.classList.add('playing')
  let info=styles.find(s=>s[0]===genre(t)),bio=t.bio||samples.find(s=>s.artist.toLowerCase()===t.artist.toLowerCase())?.bio,by=tracks.filter(x=>x.artist===t.artist),url='https://open.spotify.com/'+(t.id?'track/'+t.id:'search/'+encodeURIComponent(t.artist+' '+t.name))
  let shelf=activeStack||genre(t)
- player.hidden=false;player.innerHTML='<div id="info"><div class="shelfName">Shelf · '+esc(shelf)+(genre(t)!==shelf?' · '+esc(genre(t)):'')+'</div><h3 dir="auto">'+esc(t.name)+' · '+esc(t.artist)+'</h3><p>'+esc(bio||(''+by.length+' tracks in this collection · '+[...new Set(by.map(genre))].join(', ')))+'</p><small>'+esc(t.album?t.album+' · ':'')+esc(genre(t))+(t.uncertain?' (uncertain genre)':'')+(info?' · '+info[1]:'')+'<br>'+(demo?'Demo collection':t.date?'First Shazam · '+t.date.split('-').reverse().join('.'):'Shazam date unknown')+'</small></div><div id="embed"></div><div style="display:grid;gap:8px"><button class="round" aria-label="Close player" id="stop">'+icon('close')+'</button><button class="round" id="again" aria-label="Surprise me">'+icon('bell')+'</button></div>'
+ player.hidden=false;
+ [...player.children].forEach(c=>{if(c!==embedBox)c.remove()})
+ if(embedBox.parentNode!==player)player.append(embedBox)
+ embedBox.insertAdjacentHTML('beforebegin','<div id="info"><div class="shelfName">Shelf · '+esc(shelf)+(genre(t)!==shelf?' · '+esc(genre(t)):'')+'</div><h3 dir="auto">'+esc(t.name)+' · '+esc(t.artist)+'</h3><p>'+esc(bio||(''+by.length+' tracks in this collection · '+[...new Set(by.map(genre))].join(', ')))+'</p><small>'+esc(t.album?t.album+' · ':'')+esc(genre(t))+(t.uncertain?' (uncertain genre)':'')+(info?' · '+info[1]:'')+'<br>'+(demo?'Demo collection':t.date?'First Shazam · '+t.date.split('-').reverse().join('.'):'Shazam date unknown')+'</small></div>')
+ embedBox.insertAdjacentHTML('afterend','<div style="display:grid;gap:8px"><button class="round" aria-label="Close player" id="stop">'+icon('close')+'</button><button class="round" id="again" aria-label="Surprise me">'+icon('bell')+'</button></div>')
  let link=document.createElement('a');link.href=url;link.target='_blank';link.rel='noopener';link.className='meta';link.textContent=t.id?'Open in Spotify':'Find on Spotify';link.style.display='flex';$('info').append(link)
- $('stop').onclick=()=>{queue=[];stop();go(0)};$('again').onclick=ring;queueUI();deskPile?.();if(t.id)mount(t)
+ $('stop').onclick=()=>{queue=[];stop();go(0)};$('again').onclick=ring;queueUI();deskPile?.();if(t.id)mount(t);else controller?.pause()
  if(!bio){fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(t.artist)).then(r=>r.json()).then(r=>{if(current===t&&r.type==='standard'&&r.extract&&/musician|singer|composer|band|artist|rapper|duo/.test(r.extract.slice(0,180))){let p=$('info').querySelector('p');p.textContent=r.extract.split('. ')[0].slice(0,195)+' ';let a=document.createElement('a');a.href='https://en.wikipedia.org/wiki/'+encodeURIComponent(t.artist);a.target='_blank';a.textContent='Wikipedia';a.className='meta';p.append(a)}}).catch(()=>{})}
 }
 function ring(){let a=tracks.filter(t=>t!==current&&t.id);play(a[Math.floor(Math.random()*a.length)]||tracks[0])}
