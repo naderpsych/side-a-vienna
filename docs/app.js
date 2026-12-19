@@ -47,7 +47,7 @@ window.onSpotifyIframeApiReady=val=>{api=val;if(current?.id)mount(current)}
 // One Spotify player for the whole visit. Switching songs tells it to load the next song,
 // instead of tearing it down and opening a new player page on open.spotify.com each time.
 const embedBox=document.createElement('div');embedBox.id='embed'
-let switchedAt=0,heard=false,busyTimer=0
+let switchedAt=0,heard=false,busyTimer=0,loadedId=''
 function busyWatch(t){
  heard=false;clearTimeout(busyTimer)
  embedBox.querySelector('.spotBusy')?.remove()
@@ -57,16 +57,17 @@ function mount(t){
  if(!embedBox.isConnected)return
  switchedAt=Date.now();busyWatch(t)
  if(controller){
-  // loadUri needs a moment before play() takes, so nudge it until the new song is heard.
-  controller.loadUri('spotify:track:'+t.id)
-  for(const ms of [700,1600,3000,5000])setTimeout(()=>{if(current===t&&!heard)controller?.play()},ms)
+  // The player says 'ready' again once the new song has loaded, and starts it then;
+  // one late play() covers a player that stays quiet.
+  loadedId=t.id;controller.loadUri('spotify:track:'+t.id)
+  setTimeout(()=>{if(current===t&&!heard)controller?.play()},2500)
   return
  }
  if(!api){embedBox.innerHTML='<iframe title="Spotify" height="80" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" src="https://open.spotify.com/embed/track/'+t.id+'?theme=0"></iframe>';return}
- embedBox.innerHTML='<div id="spot"></div>'
+ embedBox.innerHTML='<div id="spot"></div>';loadedId=t.id
  api.createController($('spot'),{width:'100%',height:80,uri:'spotify:track:'+t.id},c=>{
   controller=c
-  c.addListener('ready',()=>{if(!current)return;if(current!==t)c.loadUri('spotify:track:'+current.id);c.play()})
+  c.addListener('ready',()=>{if(!current?.id)return;if(loadedId!==current.id){loadedId=current.id;c.loadUri('spotify:track:'+current.id);return};c.play()})
   c.addListener('playback_update',e=>{
    if(controller!==c||!current||Date.now()-switchedAt<1500)return
    if(!e.data.isPaused||e.data.position>0){heard=true;embedBox.querySelector('.spotBusy')?.remove()}
