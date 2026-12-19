@@ -47,7 +47,6 @@ window.onSpotifyIframeApiReady=val=>{api=val;if(current?.id)mount(current)}
 function mount(t){
  let frame=$('embed');if(!frame)return
  frame.innerHTML='<div id="spot"></div>'
- holdCovers()
  if(api){
   let ok=false
   setTimeout(()=>{if(current===t&&!ok&&$('embed')&&!$('embed').querySelector('.spotBusy')){$('embed').insertAdjacentHTML('beforeend','<p class="spotBusy">Spotify is busy right now. <button id="spotRetry">Try again</button></p>');$('spotRetry').onclick=()=>{controller?.destroy();controller=null;mount(t)}}},12000)
