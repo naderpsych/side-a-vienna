@@ -295,13 +295,13 @@ for(let z of [-380,-323,-233,-120,40,200,310]){
 }
 new ResizeObserver(()=>document.body.style.setProperty('--player-height',player.offsetHeight+'px')).observe(player)
 
-// What is playing lies on the desk to the right of the gramophone, the record on the turntable on top.
+// What is playing lies on the desk to the left of the gramophone, in view of the player camera, the record on the turntable on top.
 let deskSleeves=[]
 function deskPile(){
  deskSleeves.forEach(el=>el.remove());deskSleeves=[]
  if(!current)return
  let list=queue.slice(cursor,cursor+7);if(!list.includes(current))list=[current]
- const X=41,Y=110.6,Z=-229,n=list.length
+ const X=-101,Y=110.6,Z=-224,n=list.length
  let under=plane(44,44,X,Y+.05,Z,'radial-gradient(ellipse,#000c 34%,#0006 52%,transparent 70%)',0,90)
  under.style.pointerEvents='none';deskSleeves.push(under)
  for(let k=n-1;k>=0;k--){
